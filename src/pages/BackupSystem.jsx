@@ -43,7 +43,14 @@ export default function BackupSystem() {
   const [disclaimerAccepted, setDisclaimerAccepted] = useState(false);
   const [toast, setToast] = useState(null);
   const [deleteTarget, setDeleteTarget] = useState(null);
+  const [currentPage, setCurrentPage] = useState(1);
+  const [pageSize, setPageSize] = useState(10);
   const fileInputRef = useRef(null);
+
+  const totalPages = Math.max(1, Math.ceil(backups.length / pageSize));
+  const safePage = Math.min(currentPage, totalPages);
+  const startIndex = (safePage - 1) * pageSize;
+  const paginatedBackups = backups.slice(startIndex, startIndex + pageSize);
 
   const showToast = (msg, type = 'success') => {
     setToast({ msg, type });
@@ -395,7 +402,7 @@ export default function BackupSystem() {
                   </td>
                 </tr>
               ) : (
-                backups.map((b) => (
+                paginatedBackups.map((b) => (
                   <tr key={b.fileName} className="hover:bg-slate-50/70 transition-colors">
                     <td className="py-3.5 px-5 font-mono text-xs font-semibold text-slate-800">{b.fileName}</td>
                     <td className="py-3.5 px-4">
@@ -461,6 +468,77 @@ export default function BackupSystem() {
             </tbody>
           </table>
         </div>
+
+        {/* Pagination Footer */}
+        {!loading && backups.length > 0 && (
+          <div className="px-5 py-3.5 border-t border-slate-100 bg-slate-50/60 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div className="flex items-center gap-3 text-xs text-slate-600">
+              <span>
+                Showing <span className="font-semibold text-slate-900">{startIndex + 1}</span>–
+                <span className="font-semibold text-slate-900">{Math.min(startIndex + pageSize, backups.length)}</span> of{' '}
+                <span className="font-semibold text-slate-900">{backups.length}</span> backups
+              </span>
+              <select
+                value={pageSize}
+                onChange={(e) => {
+                  setPageSize(Number(e.target.value));
+                  setCurrentPage(1);
+                }}
+                className="px-2 py-1 rounded-lg border border-slate-200 bg-white text-xs font-semibold text-slate-700 focus:outline-none focus:ring-2 focus:ring-indigo-500/20"
+              >
+                <option value={10}>10 / page</option>
+                <option value={25}>25 / page</option>
+                <option value={50}>50 / page</option>
+              </select>
+            </div>
+
+            <div className="flex items-center gap-1.5">
+              <button
+                type="button"
+                onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
+                disabled={safePage === 1}
+                className="px-3 py-1.5 rounded-lg border border-slate-200 bg-white text-xs font-semibold text-slate-700 hover:bg-slate-100 disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
+              >
+                Prev
+              </button>
+              {Array.from({ length: totalPages }, (_, i) => i + 1)
+                .filter((p) => p === 1 || p === totalPages || Math.abs(p - safePage) <= 1)
+                .reduce((acc, p, idx, arr) => {
+                  if (idx > 0 && p - arr[idx - 1] > 1) acc.push('...');
+                  acc.push(p);
+                  return acc;
+                }, [])
+                .map((item, idx) =>
+                  item === '...' ? (
+                    <span key={`dots-${idx}`} className="px-2 text-xs text-slate-400">
+                      ...
+                    </span>
+                  ) : (
+                    <button
+                      key={item}
+                      type="button"
+                      onClick={() => setCurrentPage(item)}
+                      className={`min-w-[30px] px-2.5 py-1.5 rounded-lg text-xs font-bold transition-colors cursor-pointer ${
+                        safePage === item
+                          ? 'bg-indigo-600 text-white shadow-sm'
+                          : 'border border-slate-200 bg-white text-slate-700 hover:bg-slate-100'
+                      }`}
+                    >
+                      {item}
+                    </button>
+                  )
+                )}
+              <button
+                type="button"
+                onClick={() => setCurrentPage((p) => Math.min(totalPages, p + 1))}
+                disabled={safePage === totalPages}
+                className="px-3 py-1.5 rounded-lg border border-slate-200 bg-white text-xs font-semibold text-slate-700 hover:bg-slate-100 disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
+              >
+                Next
+              </button>
+            </div>
+          </div>
+        )}
       </div>
     </div>
   );
