@@ -10,6 +10,7 @@ import DataLoader from '../components/common/DataLoader'
 import { API_BASE_URL } from '../utils/constants'
 const API = API_BASE_URL.replace(/\/api\/?$/, '')
 import CustomSelect from '../components/common/SearchableSelect'
+import Pagination, { paginateArray } from '../components/common/Pagination'
 
 const shade_TYPES = ['Grains & Pulses', 'Edible Oils', 'Packaged FMCG', 'Packaging Materials', 'Chemicals & Hygiene', 'Spares & General', 'Cold Storage', 'General']
 
@@ -29,6 +30,8 @@ export default function ShadeManagement() {
   const [formData, setFormData] = useState(emptyForm)
   const [saving, setSaving] = useState(false)
   const [deleteConfirm, setDeleteConfirm] = useState(null)
+  const [currentPage, setCurrentPage] = useState(1)
+  const [pageSize, setPageSize] = useState(10)
 
   const triggerToast = (msg, type = 'success') => {
     setToast({ msg, type })
@@ -257,7 +260,7 @@ export default function ShadeManagement() {
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100 bg-white">
-                {filteredshades.map((row, idx) => (
+                {paginateArray(filteredshades, currentPage, pageSize).map((row, idx) => (
                   <tr key={row._id} className="hover:bg-slate-50/80 transition">
                     <td className="py-3.5 px-4 text-center">
                       <div className="flex items-center justify-center gap-1.5">
@@ -267,7 +270,7 @@ export default function ShadeManagement() {
                         </button>
                       </div>
                     </td>
-                    <td className="py-3.5 px-4 text-center text-slate-400 font-bold text-[11px]">{idx + 1}</td>
+                    <td className="py-3.5 px-4 text-center text-slate-400 font-bold text-[11px]">{(currentPage - 1) * pageSize + idx + 1}</td>
                     <td className="py-3.5 px-4 font-mono font-bold text-slate-900">{row.code}</td>
                     <td className="py-3.5 px-4 font-semibold text-slate-800">{row.name}</td>
                     <td className="py-3.5 px-4 text-slate-600">{row.type}</td>
@@ -282,6 +285,16 @@ export default function ShadeManagement() {
                 ))}
               </tbody>
             </table>
+          )}
+          {!loading && (
+            <Pagination
+              currentPage={currentPage}
+              totalItems={filteredshades.length}
+              pageSize={pageSize}
+              onPageChange={setCurrentPage}
+              onPageSizeChange={setPageSize}
+              itemLabel="sheds"
+            />
           )}
         </div>
       </div>

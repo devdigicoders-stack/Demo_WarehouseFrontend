@@ -40,6 +40,7 @@ import { PRODUCT_MASTER } from '../data/productMaster'
 import DataLoader from '../components/common/DataLoader'
 import CustomSelect from '../components/common/SearchableSelect'
 import { getEslInfo, formatDisplayDate } from '../utils/eslHelper'
+import Pagination, { paginateArray } from '../components/common/Pagination'
 
 export default function ExportReports() {
   // Toast notifications state
@@ -51,6 +52,8 @@ export default function ExportReports() {
 
   // Selected Operational Dataset Module
   const [selectedDataset, setSelectedDataset] = useState('inventory') // 'inventory' | 'grn' | 'dispatch' | 'lab' | 'hold' | 'gatepass'
+  const [currentPage, setCurrentPage] = useState(1)
+  const [pageSize, setPageSize] = useState(10)
 
   // Selected Export Format
   const [fileFormat, setFileFormat] = useState('excel') // 'excel' | 'pdf' | 'csv'
@@ -796,7 +799,7 @@ export default function ExportReports() {
                   </td>
                 </tr>
               ) : (
-                recentExports.map((row, idx) => (
+                paginateArray(recentExports, currentPage, pageSize).map((row, idx) => (
                   <tr key={row.id} className="hover:bg-slate-50/60 transition">
                     <td className="py-3 px-4 text-center">
                       <button
@@ -809,7 +812,7 @@ export default function ExportReports() {
                       </button>
                     </td>
                     <td className="py-3 px-4 text-center text-slate-400 font-mono text-[11px]">
-                      {idx + 1}
+                      {(currentPage - 1) * pageSize + idx + 1}
                     </td>
                     <td className="py-3 px-4 font-mono font-bold text-slate-800">
                       {row.fileName}
@@ -845,6 +848,14 @@ export default function ExportReports() {
             </tbody>
           </table>
         </div>
+        <Pagination
+          currentPage={currentPage}
+          totalItems={recentExports.length}
+          pageSize={pageSize}
+          onPageChange={setCurrentPage}
+          onPageSizeChange={setPageSize}
+          itemLabel="exports"
+        />
       </div>
         </>
       )}

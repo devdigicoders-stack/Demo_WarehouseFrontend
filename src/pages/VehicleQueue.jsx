@@ -49,6 +49,7 @@ const DEFAULT_BAY_OPTIONS = [
   { value: 'Dock 2 (Dispatch Outward)', label: 'Dock 2 (Dispatch Outward)' },
 ]
 import CustomSelect from '../components/common/SearchableSelect'
+import Pagination, { paginateArray } from '../components/common/Pagination'
 
 // Helpers for wait time calculation
 function getWaitInfo(inTime) {
@@ -107,6 +108,8 @@ export default function VehicleQueue() {
   })
 
   // Toast trigger
+  const [currentPage, setCurrentPage] = useState(1)
+  const [pageSize, setPageSize] = useState(10)
   const triggerToast = (msg) => {
     setToastMessage(msg)
     setTimeout(() => setToastMessage(null), 4000)
@@ -845,7 +848,7 @@ export default function VehicleQueue() {
                     </td>
                   </tr>
                 ) : (
-                  filteredVehicles.map((row, idx) => (
+                  paginateArray(filteredVehicles, currentPage, pageSize).map((row, idx) => (
                     <tr key={row.id} className="hover:bg-slate-50/80 transition-colors">
                       <td className="py-3.5 px-5 text-left relative whitespace-nowrap">
                         <div className="flex items-center justify-end gap-1.5">
@@ -910,7 +913,7 @@ export default function VehicleQueue() {
                         )}
                       </td>
                       <td className="py-3.5 px-3 text-center text-slate-400 font-mono text-xs font-semibold">
-                        {idx + 1}
+                        {(currentPage - 1) * pageSize + idx + 1}
                       </td>
                       <td className="py-3.5 px-4 font-mono font-bold text-indigo-700 whitespace-nowrap">
                         {row.tokenNo}
@@ -973,6 +976,14 @@ export default function VehicleQueue() {
                 )}
               </tbody>
             </table>
+            <Pagination
+              currentPage={currentPage}
+              totalItems={filteredVehicles.length}
+              pageSize={pageSize}
+              onPageChange={setCurrentPage}
+              onPageSizeChange={setPageSize}
+              itemLabel="vehicles"
+            />
           </div>
         )}
       </div>

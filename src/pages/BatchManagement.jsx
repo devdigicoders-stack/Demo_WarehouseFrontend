@@ -24,6 +24,7 @@ import { apiRequest } from '../services/api'
 import DataLoader from '../components/common/DataLoader'
 import { getEslInfo } from '../utils/eslHelper'
 import CustomSelect from '../components/common/SearchableSelect'
+import Pagination, { paginateArray } from '../components/common/Pagination'
 
 const PRODUCT_OPTIONS = [
   { value: 'Basmati Rice (Grade 1 Special)', label: 'Basmati Rice (Grade 1 Special 25kg) • PRD-RIC-001' },
@@ -63,6 +64,8 @@ export default function BatchManagement() {
   const [products, setProducts] = useState([])
   const [loading, setLoading] = useState(true)
   const [isSubmitting, setIsSubmitting] = useState(false)
+  const [currentPage, setCurrentPage] = useState(1)
+  const [pageSize, setPageSize] = useState(10)
 
   // Load batches strictly synchronized with MongoDB Atlas
   const loadBatches = useCallback(async (silent = false) => {
@@ -558,7 +561,7 @@ export default function BatchManagement() {
                   </td>
                 </tr>
               ) : (
-                filteredBatches.map((b, idx) => (
+                paginateArray(filteredBatches, currentPage, pageSize).map((b, idx) => (
                   <tr key={b.id} className="hover:bg-slate-50/80 transition-colors">
                     <td className="py-3.5 px-5 text-left whitespace-nowrap">
                       <div className="flex items-center justify-end gap-1.5">
@@ -601,7 +604,7 @@ export default function BatchManagement() {
                       </div>
                     </td>
                     <td className="py-3.5 px-3 text-center text-slate-400 font-mono text-xs font-semibold">
-                      {idx + 1}
+                      {(currentPage - 1) * pageSize + idx + 1}
                     </td>
                     <td className="py-3.5 px-4 font-mono font-bold text-indigo-700 whitespace-nowrap">
                       {b.batchNo}
@@ -646,6 +649,14 @@ export default function BatchManagement() {
               )}
             </tbody>
           </table>
+          <Pagination
+            currentPage={currentPage}
+            totalItems={filteredBatches.length}
+            pageSize={pageSize}
+            onPageChange={setCurrentPage}
+            onPageSizeChange={setPageSize}
+            itemLabel="batches"
+          />
         </div>
         )}
       </div>

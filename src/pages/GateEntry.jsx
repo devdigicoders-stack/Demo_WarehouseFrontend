@@ -14,6 +14,7 @@ import {
 } from 'lucide-react'
 import DataLoader from '../components/common/DataLoader'
 import SearchableSelect from '../components/common/SearchableSelect'
+import Pagination, { paginateArray } from '../components/common/Pagination'
 
 const fmt = (iso) => {
   if (!iso) return '-'
@@ -101,6 +102,10 @@ export default function GateEntry() {
   const [passQrDataUrl, setPassQrDataUrl] = useState('')
   const [logSearch, setLogSearch] = useState('')
   const [logFilter, setLogFilter] = useState('All')
+  const [activePage, setActivePage] = useState(1)
+  const [activePageSize, setActivePageSize] = useState(10)
+  const [logPage, setLogPage] = useState(1)
+  const [logPageSize, setLogPageSize] = useState(10)
 
   // Date & Time Filter state
   const [dateFilterPreset, setDateFilterPreset] = useState('All') // 'All' | 'Today' | 'Yesterday' | '7D' | '30D' | 'Custom'
@@ -903,7 +908,7 @@ export default function GateEntry() {
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-100 bg-white">
-                  {activeVehicles.map((v) => {
+                  {paginateArray(activeVehicles, activePage, activePageSize).map((v) => {
                     const inward = getGateEntryInwardStatus(v)
                     return (
                       <tr key={v._id} className="hover:bg-slate-50/80 transition-colors">
@@ -984,6 +989,14 @@ export default function GateEntry() {
                   })}
                 </tbody>
               </table>
+              <Pagination
+                currentPage={activePage}
+                totalItems={activeVehicles.length}
+                pageSize={activePageSize}
+                onPageChange={setActivePage}
+                onPageSizeChange={setActivePageSize}
+                itemLabel="vehicles"
+              />
             </div>
           )}
         </div>
@@ -1272,7 +1285,7 @@ export default function GateEntry() {
                       </td>
                     </tr>
                   ) : (
-                  filteredLog.map((e) => (
+                  paginateArray(filteredLog, logPage, logPageSize).map((e) => (
                     <tr key={e._id} className="hover:bg-slate-50/80 transition-colors">
                       <td className="py-4 px-4 text-left">
                         <button
@@ -1335,6 +1348,14 @@ export default function GateEntry() {
               </tbody>
             </table>
             )}
+            <Pagination
+              currentPage={logPage}
+              totalItems={filteredLog.length}
+              pageSize={logPageSize}
+              onPageChange={setLogPage}
+              onPageSizeChange={setLogPageSize}
+              itemLabel="entries"
+            />
           </div>
         </div>
       )}

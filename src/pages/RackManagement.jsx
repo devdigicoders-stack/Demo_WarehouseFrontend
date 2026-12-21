@@ -10,6 +10,7 @@ import DataLoader from '../components/common/DataLoader'
 import { API_BASE_URL } from '../utils/constants'
 const API = API_BASE_URL.replace(/\/api\/?$/, '')
 import CustomSelect from '../components/common/SearchableSelect'
+import Pagination, { paginateArray } from '../components/common/Pagination'
 
 const emptyForm = {
   shadeId: '',
@@ -33,6 +34,8 @@ export default function RackManagement() {
   const [saving, setSaving] = useState(false)
   const [deleteConfirm, setDeleteConfirm] = useState(null)
   const [expandedRackId, setExpandedRackId] = useState(null)
+  const [currentPage, setCurrentPage] = useState(1)
+  const [pageSize, setPageSize] = useState(10)
 
   const triggerToast = (msg, type = 'success') => {
     setToast({ msg, type })
@@ -311,7 +314,7 @@ export default function RackManagement() {
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100 bg-white">
-                {filteredRacks.map((row, idx) => {
+                {paginateArray(filteredRacks, currentPage, pageSize).map((row, idx) => {
                   const shadeObj = shades.find((s) => s._id === row.shadeId)
                   const isExpanded = expandedRackId === row._id
                   const totalCellCount = row.cells ? row.cells.length : row.rows * row.columns
@@ -329,7 +332,7 @@ export default function RackManagement() {
                           </button>
                         </div>
                       </td>
-                      <td className="py-3.5 px-4 text-center text-slate-400 font-bold text-[11px]">{idx + 1}</td>
+                      <td className="py-3.5 px-4 text-center text-slate-400 font-bold text-[11px]">{(currentPage - 1) * pageSize + idx + 1}</td>
                       <td className="py-3.5 px-4">
                         <span className="font-mono font-bold text-indigo-600 bg-indigo-50 px-2 py-0.5 rounded border border-indigo-100">{row.shadeCode}</span>
                         <div className="text-[10px] text-slate-400 font-medium mt-0.5 truncate">{shadeObj ? shadeObj.name : ''}</div>
@@ -354,6 +357,16 @@ export default function RackManagement() {
                 })}
               </tbody>
             </table>
+          )}
+          {!loading && (
+            <Pagination
+              currentPage={currentPage}
+              totalItems={filteredRacks.length}
+              pageSize={pageSize}
+              onPageChange={setCurrentPage}
+              onPageSizeChange={setPageSize}
+              itemLabel="racks"
+            />
           )}
         </div>
       </div>

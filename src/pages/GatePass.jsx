@@ -32,6 +32,7 @@ import {
 } from 'lucide-react'
 import DataLoader from '../components/common/DataLoader'
 import SearchableSelect from '../components/common/SearchableSelect'
+import Pagination, { paginateArray } from '../components/common/Pagination'
 
 const PASS_TYPE_OPTIONS = [
   { value: 'Material Outward', label: 'Material Outward (Dispatch)' },
@@ -73,6 +74,8 @@ export default function GatePass() {
   const [toastMessage, setToastMessage] = useState(null)
   const [loading, setLoading] = useState(true)
   const [isSubmitting, setIsSubmitting] = useState(false)
+  const [currentPage, setCurrentPage] = useState(1)
+  const [pageSize, setPageSize] = useState(10)
   const [deletingId, setDeletingId] = useState(null)
 
   // Form State — Gate Pass Details
@@ -1153,7 +1156,7 @@ export default function GatePass() {
                     </td>
                   </tr>
                 ) : (
-                  filteredPasses.map((pass, idx) => (
+                  paginateArray(filteredPasses, currentPage, pageSize).map((pass, idx) => (
                     <tr key={pass.id} className="hover:bg-slate-50/80 transition-colors">
                       <td className="py-3.5 px-5 text-left whitespace-nowrap">
                         <div className="flex items-center justify-end gap-2">
@@ -1184,7 +1187,7 @@ export default function GatePass() {
                         </div>
                       </td>
                       <td className="py-3.5 px-4 text-slate-400 font-mono text-xs text-center font-semibold">
-                        {idx + 1}
+                        {(currentPage - 1) * pageSize + idx + 1}
                       </td>
                       <td className="py-3.5 px-4 font-mono font-bold text-indigo-700 whitespace-nowrap">
                         {pass.id}
@@ -1222,6 +1225,16 @@ export default function GatePass() {
                 )}
               </tbody>
             </table>
+            {!loading && (
+              <Pagination
+                currentPage={currentPage}
+                totalItems={filteredPasses.length}
+                pageSize={pageSize}
+                onPageChange={setCurrentPage}
+                onPageSizeChange={setPageSize}
+                itemLabel="gate passes"
+              />
+            )}
           </div>
         </div>
       )}

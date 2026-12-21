@@ -5,6 +5,7 @@ import {
 import { apiRequest } from '../services/api';
 import { useApp } from '../hooks/useApp';
 import MasterPinModal from '../components/common/MasterPinModal';
+import Pagination, { paginateArray } from '../components/common/Pagination';
 
 function formatDateTime(iso) {
   if (!iso) return '—';
@@ -38,6 +39,10 @@ export default function LoginLogs() {
   const [loading, setLoading] = useState(true);
   const [searchQuery, setSearchQuery] = useState('');
   const [statusFilter, setStatusFilter] = useState('ALL');
+  const [logsPage, setLogsPage] = useState(1);
+  const [logsPageSize, setLogsPageSize] = useState(10);
+  const [pinsPage, setPinsPage] = useState(1);
+  const [pinsPageSize, setPinsPageSize] = useState(10);
   const [toast, setToast] = useState(null);
 
   // Create Temporary PIN Modal
@@ -411,11 +416,11 @@ export default function LoginLogs() {
                     </td>
                   </tr>
                 ) : (
-                  pins.map((p, idx) => {
+                  paginateArray(pins, pinsPage, pinsPageSize).map((p, idx) => {
                     const isExpired = p.expiresAt && new Date(p.expiresAt) < new Date();
                     return (
                       <tr key={p._id} className="hover:bg-slate-50/70">
-                        <td className="py-3 px-4 text-xs text-slate-400 font-medium">{idx + 1}</td>
+                        <td className="py-3 px-4 text-xs text-slate-400 font-medium">{(pinsPage - 1) * pinsPageSize + idx + 1}</td>
                         <td className="py-3 px-4 font-bold text-slate-800 text-xs">{p.label}</td>
                         <td className="py-3 px-4 text-xs text-slate-600">{formatDateTime(p.createdAt)}</td>
                         <td className="py-3 px-4 text-xs text-slate-600">
@@ -449,6 +454,14 @@ export default function LoginLogs() {
               </tbody>
             </table>
           </div>
+          <Pagination
+            currentPage={pinsPage}
+            totalItems={pins.length}
+            pageSize={pinsPageSize}
+            onPageChange={setPinsPage}
+            onPageSizeChange={setPinsPageSize}
+            itemLabel="PINs"
+          />
         </div>
       ) : (
         /* Logs Table */
@@ -509,9 +522,9 @@ export default function LoginLogs() {
                     </td>
                   </tr>
                 ) : (
-                  filteredLogs.map((log, idx) => (
+                  paginateArray(filteredLogs, logsPage, logsPageSize).map((log, idx) => (
                     <tr key={log._id || idx} className="hover:bg-slate-50/70 transition-colors">
-                      <td className="py-3 px-4 text-slate-400 text-xs font-medium">{idx + 1}</td>
+                      <td className="py-3 px-4 text-slate-400 text-xs font-medium">{(logsPage - 1) * logsPageSize + idx + 1}</td>
                       <td className="py-3 px-4 text-xs text-slate-700 font-medium whitespace-nowrap">
                         <span className="inline-flex items-center gap-1.5">
                           <Clock className="w-3.5 h-3.5 text-slate-400" />
@@ -558,6 +571,14 @@ export default function LoginLogs() {
               </tbody>
             </table>
           </div>
+          <Pagination
+            currentPage={logsPage}
+            totalItems={filteredLogs.length}
+            pageSize={logsPageSize}
+            onPageChange={setLogsPage}
+            onPageSizeChange={setLogsPageSize}
+            itemLabel="logs"
+          />
         </div>
       )}
     </div>

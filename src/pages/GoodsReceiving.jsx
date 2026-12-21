@@ -38,6 +38,7 @@ import DataLoader from '../components/common/DataLoader'
 import { DATE_PRESET_OPTIONS, isDateMatching } from '../utils/dateFilterHelper'
 import CustomSelect from '../components/common/SearchableSelect'
 import { formatDualUnits, calculateBaseQty } from '../utils/unitHelper'
+import Pagination, { paginateArray } from '../components/common/Pagination'
 
 const STATUS_OPTIONS = [
   { value: 'Completed', label: 'Completed (Verified & Cleared)' },
@@ -87,6 +88,12 @@ export default function GoodsReceiving() {
   // Sub-status tab for All GRN view
   const [activeTab, setActiveTab] = useState('all') // 'all', 'completed', 'in_process', 'pending', 'rejected'
   const [searchQuery, setSearchQuery] = useState('')
+  const [pendingPage, setPendingPage] = useState(1)
+  const [pendingPageSize, setPendingPageSize] = useState(10)
+  const [completedPage, setCompletedPage] = useState(1)
+  const [completedPageSize, setCompletedPageSize] = useState(10)
+  const [grnPage, setGrnPage] = useState(1)
+  const [grnPageSize, setGrnPageSize] = useState(10)
   const [showAddModal, setShowAddModal] = useState(false)
   const [showPrintModal, setShowPrintModal] = useState(false)
   const [viewGrnModal, setViewGrnModal] = useState(null)
@@ -1842,7 +1849,7 @@ export default function GoodsReceiving() {
                     </td>
                   </tr>
                 ) : (
-                  filteredLots.map((item, idx) => (
+                  paginateArray(filteredLots, pendingPage, pendingPageSize).map((item, idx) => (
                     <tr key={item.lotId || idx} className="hover:bg-amber-50/30 transition-colors">
                       <td className="py-3.5 px-5 text-left whitespace-nowrap">
                         <button
@@ -1855,7 +1862,7 @@ export default function GoodsReceiving() {
                         </button>
                       </td>
                       <td className="py-3.5 px-3 text-center text-slate-400 font-mono text-xs font-semibold">
-                        {idx + 1}
+                        {(pendingPage - 1) * pendingPageSize + idx + 1}
                       </td>
                       <td className="py-3.5 px-4 whitespace-nowrap">
                         <span className="font-mono font-bold text-indigo-700 block text-xs">{item.grnNo}</span>
@@ -1906,6 +1913,16 @@ export default function GoodsReceiving() {
                 )}
               </tbody>
             </table>
+            {!loading && (
+              <Pagination
+                currentPage={pendingPage}
+                totalItems={filteredLots.length}
+                pageSize={pendingPageSize}
+                onPageChange={setPendingPage}
+                onPageSizeChange={setPendingPageSize}
+                itemLabel="lots"
+              />
+            )}
           </div>
         </div>
       )}
@@ -1964,7 +1981,7 @@ export default function GoodsReceiving() {
                     </td>
                   </tr>
                 ) : (
-                  filteredLots.map((item, idx) => (
+                  paginateArray(filteredLots, completedPage, completedPageSize).map((item, idx) => (
                     <tr key={item.lotId || idx} className="hover:bg-emerald-50/30 transition-colors">
                       <td className="py-3.5 px-4 text-left whitespace-nowrap sticky left-0 z-10 bg-white">
                         <div className="flex items-center gap-1.5">
@@ -1990,7 +2007,7 @@ export default function GoodsReceiving() {
                         </div>
                       </td>
                       <td className="py-3.5 px-3 text-center text-slate-400 font-mono text-xs font-semibold">
-                        {idx + 1}
+                        {(completedPage - 1) * completedPageSize + idx + 1}
                       </td>
                       <td className="py-3.5 px-4 whitespace-nowrap">
                         <span className="font-mono font-bold text-indigo-700 block text-xs">{item.grnNo}</span>
@@ -2059,6 +2076,16 @@ export default function GoodsReceiving() {
                 )}
               </tbody>
             </table>
+            {!loading && (
+              <Pagination
+                currentPage={completedPage}
+                totalItems={filteredLots.length}
+                pageSize={completedPageSize}
+                onPageChange={setCompletedPage}
+                onPageSizeChange={setCompletedPageSize}
+                itemLabel="shelved lots"
+              />
+            )}
           </div>
         </div>
       )}
@@ -2152,7 +2179,7 @@ export default function GoodsReceiving() {
                     </td>
                   </tr>
                 ) : (
-                  filteredGrn.map((grn, idx) => {
+                  paginateArray(filteredGrn, grnPage, grnPageSize).map((grn, idx) => {
                     const allShelved =
                       grn.materials &&
                       grn.materials.length > 0 &&
@@ -2202,7 +2229,7 @@ export default function GoodsReceiving() {
                           </div>
                         </td>
                         <td className="py-3.5 px-3 text-center text-slate-400 font-mono text-xs font-semibold">
-                          {idx + 1}
+                          {(grnPage - 1) * grnPageSize + idx + 1}
                         </td>
                         <td className="py-3.5 px-4 font-mono font-bold text-indigo-700 whitespace-nowrap">
                           {grn.grnNo}
@@ -2264,6 +2291,16 @@ export default function GoodsReceiving() {
                 )}
               </tbody>
             </table>
+            {!loading && (
+              <Pagination
+                currentPage={grnPage}
+                totalItems={filteredGrn.length}
+                pageSize={grnPageSize}
+                onPageChange={setGrnPage}
+                onPageSizeChange={setGrnPageSize}
+                itemLabel="GRNs"
+              />
+            )}
           </div>
         </div>
       )}

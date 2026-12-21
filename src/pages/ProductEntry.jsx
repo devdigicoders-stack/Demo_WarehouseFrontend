@@ -25,6 +25,7 @@ import { formatDualUnits, MAXIMUM_UNIT_OPTIONS, MINIMUM_UNIT_OPTIONS } from '../
 
 import CustomSelect from '../components/common/SearchableSelect'
 import MasterPinModal from '../components/common/MasterPinModal'
+import Pagination, { paginateArray } from '../components/common/Pagination'
 
 const CATEGORY_OPTIONS = [
   { value: 'Grains & Pulses', label: 'Grains & Pulses' },
@@ -69,6 +70,8 @@ export default function ProductEntry() {
   const [editingId, setEditingId] = useState(null)
   const [pendingEditProd, setPendingEditProd] = useState(null)
   const [toastMessage, setToastMessage] = useState(null)
+  const [currentPage, setCurrentPage] = useState(1)
+  const [pageSize, setPageSize] = useState(10)
 
   const [products, setProducts] = useState([])
   const [shades, setshades] = useState([])
@@ -536,7 +539,7 @@ export default function ProductEntry() {
                   </td>
                 </tr>
               ) : (
-                filteredProducts.map((p, idx) => {
+                paginateArray(filteredProducts, currentPage, pageSize).map((p, idx) => {
                   const esl = getEslInfo(p)
                   return (
                   <tr key={p._id || p.id || idx} className="hover:bg-slate-50/80 transition-colors">
@@ -553,7 +556,7 @@ export default function ProductEntry() {
                       </div>
                     </td>
                     <td className="py-3.5 px-3 text-center text-slate-400 font-mono text-xs font-semibold">
-                      {idx + 1}
+                      {(currentPage - 1) * pageSize + idx + 1}
                     </td>
                     <td className="py-3.5 px-4 font-mono font-bold text-indigo-700 whitespace-nowrap">
                       {p.sku}
@@ -618,6 +621,16 @@ export default function ProductEntry() {
             </tbody>
           </table>
         </div>
+        {!loading && (
+          <Pagination
+            currentPage={currentPage}
+            totalItems={filteredProducts.length}
+            pageSize={pageSize}
+            onPageChange={setCurrentPage}
+            onPageSizeChange={setPageSize}
+            itemLabel="products"
+          />
+        )}
       </div>
 
       {/* ========================================================= */}

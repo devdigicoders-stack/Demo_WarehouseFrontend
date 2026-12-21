@@ -32,6 +32,7 @@ import { getEslInfo } from '../utils/eslHelper'
 import { apiRequest } from '../services/api'
 import DataLoader from '../components/common/DataLoader'
 import CustomSelect from '../components/common/SearchableSelect'
+import Pagination, { paginateArray } from '../components/common/Pagination'
 
 export default function ExpiryManagement() {
   // Toast notifications state
@@ -50,6 +51,8 @@ export default function ExpiryManagement() {
   const [filterDateFrom, setFilterDateFrom] = useState('')
   const [filterDateTo, setFilterDateTo] = useState('')
   const [searchQuery, setSearchQuery] = useState('')
+  const [currentPage, setCurrentPage] = useState(1)
+  const [pageSize, setPageSize] = useState(10)
 
   // Modals
   const [showLogDisposalModal, setShowLogDisposalModal] = useState(false)
@@ -769,7 +772,7 @@ export default function ExpiryManagement() {
                   </td>
                 </tr>
               ) : (
-                filteredList.map((row) => {
+                paginateArray(filteredList, currentPage, pageSize).map((row) => {
                   const isExpired = row.daysRemaining <= 0
                   const isCritical = row.daysRemaining > 0 && row.daysRemaining <= 30
                   const isNear60 = row.daysRemaining > 30 && row.daysRemaining <= 60
@@ -909,6 +912,14 @@ export default function ExpiryManagement() {
               )}
             </tbody>
           </table>
+          <Pagination
+            currentPage={currentPage}
+            totalItems={filteredList.length}
+            pageSize={pageSize}
+            onPageChange={setCurrentPage}
+            onPageSizeChange={setPageSize}
+            itemLabel="items"
+          />
         </div>
         )}
 

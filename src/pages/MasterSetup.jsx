@@ -4,6 +4,7 @@ import {
 } from 'lucide-react';
 import { apiRequest } from '../services/api';
 import MasterPinModal from '../components/common/MasterPinModal';
+import Pagination, { paginateArray } from '../components/common/Pagination';
 
 const OPTION_TYPES = [
   { key: 'vehicle_type', label: 'Vehicle Types', icon: Truck, hint: 'Used in Vehicle Entry / Gate Entry' },
@@ -19,6 +20,8 @@ export default function MasterSetup() {
   const [loading, setLoading] = useState(true);
   const [activeTab, setActiveTab] = useState('vehicle_type');
   const [searchQuery, setSearchQuery] = useState('');
+  const [currentPage, setCurrentPage] = useState(1);
+  const [pageSize, setPageSize] = useState(10);
 
   // Add modal state
   const [showAddModal, setShowAddModal] = useState(false)
@@ -369,17 +372,17 @@ export default function MasterSetup() {
                   </td>
                 </tr>
               ) : filteredOptions.length === 0 ? (
-                <tr>
-                  <td colSpan={4} className="py-10 text-center text-slate-400">
-                    No options found for {currentTabMeta.label}. Add one above!
-                  </td>
-                </tr>
-              ) : (
-                filteredOptions.map((opt, idx) => {
+                  <tr>
+                    <td colSpan={4} className="py-10 text-center text-slate-400">
+                      No options found for {currentTabMeta.label}. Add one above!
+                    </td>
+                  </tr>
+                ) : (
+                paginateArray(filteredOptions, currentPage, pageSize).map((opt, idx) => {
                   const isEditing = editingId === opt._id;
                   return (
                     <tr key={opt._id} className="hover:bg-slate-50/70 transition-colors">
-                      <td className="py-3 px-5 text-slate-400 font-medium">{idx + 1}</td>
+                      <td className="py-3 px-5 text-slate-400 font-medium">{(currentPage - 1) * pageSize + idx + 1}</td>
                       <td className="py-3 px-5 font-medium text-slate-800">
                         {isEditing ? (
                           <input
@@ -448,6 +451,16 @@ export default function MasterSetup() {
             </tbody>
           </table>
         </div>
+        {!loading && (
+          <Pagination
+            currentPage={currentPage}
+            totalItems={filteredOptions.length}
+            pageSize={pageSize}
+            onPageChange={setCurrentPage}
+            onPageSizeChange={setPageSize}
+            itemLabel="options"
+          />
+        )}
       </div>
     </div>
   );

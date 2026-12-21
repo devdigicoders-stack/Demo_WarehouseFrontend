@@ -49,6 +49,7 @@ const ID_PROOF_OPTIONS = [
   { value: 'Government ID', label: 'Government Photo ID' },
 ]
 import CustomSelect from '../components/common/SearchableSelect'
+import Pagination, { paginateArray } from '../components/common/Pagination'
 
 function formatTime(timeVal) {
   if (!timeVal) return '—'
@@ -71,6 +72,8 @@ export default function VisitorManagement() {
   const [refreshing, setRefreshing] = useState(false)
   const [submitting, setSubmitting] = useState(false)
   const [badgeQrDataUrl, setBadgeQrDataUrl] = useState('')
+  const [currentPage, setCurrentPage] = useState(1)
+  const [pageSize, setPageSize] = useState(10)
 
   // Real-time Commercial Warehouse Visitor Registry from MongoDB
   const [visitors, setVisitors] = useState([])
@@ -564,7 +567,7 @@ export default function VisitorManagement() {
                     </td>
                   </tr>
                 ) : (
-                  filteredVisitors.map((v, idx) => (
+                  paginateArray(filteredVisitors, currentPage, pageSize).map((v, idx) => (
                     <tr key={v._id || v.id} className="hover:bg-slate-50/80 transition-colors">
                       <td className="py-3.5 px-5 text-left whitespace-nowrap">
                         <div className="flex items-center justify-end gap-1.5">
@@ -616,7 +619,7 @@ export default function VisitorManagement() {
                         </div>
                       </td>
                       <td className="py-3.5 px-3 text-center text-slate-400 font-mono text-xs font-semibold">
-                        {idx + 1}
+                        {(currentPage - 1) * pageSize + idx + 1}
                       </td>
                       <td className="py-3.5 px-4 font-mono font-bold text-indigo-700 whitespace-nowrap">
                         {v.passNo}
@@ -654,6 +657,14 @@ export default function VisitorManagement() {
                 )}
               </tbody>
             </table>
+            <Pagination
+              currentPage={currentPage}
+              totalItems={filteredVisitors.length}
+              pageSize={pageSize}
+              onPageChange={setCurrentPage}
+              onPageSizeChange={setPageSize}
+              itemLabel="visitors"
+            />
           </div>
         )}
       </div>
