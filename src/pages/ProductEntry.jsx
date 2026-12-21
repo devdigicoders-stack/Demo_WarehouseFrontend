@@ -69,6 +69,7 @@ export default function ProductEntry() {
   const [showModal, setShowModal] = useState(false)
   const [editingId, setEditingId] = useState(null)
   const [pendingEditProd, setPendingEditProd] = useState(null)
+  const [pendingDeleteProd, setPendingDeleteProd] = useState(null)
   const [toastMessage, setToastMessage] = useState(null)
   const [currentPage, setCurrentPage] = useState(1)
   const [pageSize, setPageSize] = useState(10)
@@ -333,6 +334,17 @@ export default function ProductEntry() {
         onClose={() => setPendingEditProd(null)}
         onVerified={() => executeOpenEdit(pendingEditProd)}
       />
+      <MasterPinModal
+        isOpen={!!pendingDeleteProd}
+        title="Master PIN Required to Delete Product"
+        message={`Enter Master PIN to permanently delete "${pendingDeleteProd?.name || ''}" (${pendingDeleteProd?.sku || ''}).`}
+        onClose={() => setPendingDeleteProd(null)}
+        onVerified={() => {
+          const target = pendingDeleteProd
+          setPendingDeleteProd(null)
+          if (target) handleDeleteProduct(target._id, target.name)
+        }}
+      />
       {/* Toast Alert */}
       {toastMessage && (
         <div className="fixed top-5 right-5 z-[9999] pointer-events-auto bg-slate-900 text-white px-4 py-3 rounded-xl shadow-2xl border border-slate-700 flex items-center gap-3 animate-fade-in text-sm font-semibold">
@@ -552,6 +564,14 @@ export default function ProductEntry() {
                           title="Edit Product"
                         >
                           <Edit2 className="w-3.5 h-3.5" />
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setPendingDeleteProd(p)}
+                          className="p-1.5 rounded-lg bg-rose-50 hover:bg-rose-600 text-rose-700 hover:text-white border border-rose-200 hover:border-rose-600 transition cursor-pointer shadow-2xs"
+                          title="Delete Product (Master PIN)"
+                        >
+                          <Trash2 className="w-3.5 h-3.5" />
                         </button>
                       </div>
                     </td>

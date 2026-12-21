@@ -10,6 +10,7 @@ import DataLoader from '../components/common/DataLoader'
 import { API_BASE_URL } from '../utils/constants'
 const API = API_BASE_URL.replace(/\/api\/?$/, '')
 import CustomSelect from '../components/common/SearchableSelect'
+import MasterPinModal from '../components/common/MasterPinModal'
 import Pagination, { paginateArray } from '../components/common/Pagination'
 
 const shade_TYPES = ['Grains & Pulses', 'Edible Oils', 'Packaged FMCG', 'Packaging Materials', 'Chemicals & Hygiene', 'Spares & General', 'Cold Storage', 'General']
@@ -154,6 +155,13 @@ export default function ShadeManagement() {
 
   return (
     <div className="space-y-5 pb-12">
+      <MasterPinModal
+        isOpen={!!deleteConfirm}
+        title="Master PIN Required to Delete Shed"
+        message={`Enter Master PIN to permanently delete shed "${deleteConfirm?.code || ''} - ${deleteConfirm?.name || ''}".`}
+        onClose={() => setDeleteConfirm(null)}
+        onVerified={() => handleDelete(deleteConfirm)}
+      />
       {/* Toast */}
       {toast && (
         <div className={`fixed top-5 right-5 z-[9999] pointer-events-auto px-4 py-3 rounded-xl shadow-2xl flex items-center gap-2.5 text-xs font-semibold border animate-bounce ${toast.type === 'error' ? 'bg-rose-900 text-white border-rose-700' : 'bg-slate-900 text-white border-slate-700'}`}>
@@ -265,8 +273,12 @@ export default function ShadeManagement() {
                     <td className="py-3.5 px-4 text-center">
                       <div className="flex items-center justify-center gap-1.5">
                         <button type="button" onClick={() => handleOpenEdit(row)}
-                          className="p-1.5 rounded-lg text-slate-500 hover:text-indigo-600 hover:bg-indigo-50 border border-slate-200 transition" title="Edit">
+                          className="p-1.5 rounded-lg text-slate-500 hover:text-indigo-600 hover:bg-indigo-50 border border-slate-200 transition cursor-pointer" title="Edit">
                           <Edit2 className="w-3.5 h-3.5" />
+                        </button>
+                        <button type="button" onClick={() => setDeleteConfirm(row)}
+                          className="p-1.5 rounded-lg text-slate-500 hover:text-rose-600 hover:bg-rose-50 border border-slate-200 transition cursor-pointer" title="Delete (Master PIN)">
+                          <Trash2 className="w-3.5 h-3.5" />
                         </button>
                       </div>
                     </td>
