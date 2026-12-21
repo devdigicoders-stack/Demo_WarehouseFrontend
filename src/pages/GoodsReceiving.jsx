@@ -2335,48 +2335,43 @@ export default function GoodsReceiving() {
               </button>
             </div>
 
-            {/* All Products in GRN Switcher */}
-            {activeGrnLots.length > 0 && (
+            {/* Pending Products in GRN Switcher (hide already allocated items) */}
+            {activePutInLot.putAwayStatus !== 'Completed' && activeGrnLots.filter((l) => l.putAwayStatus !== 'Completed').length > 0 && (
               <div className="bg-white p-3 rounded-xl border border-slate-200 space-y-2">
                 <div className="flex items-center justify-between text-xs">
                   <span className="font-bold text-slate-700">
-                    GRN Products ({activeGrnLots.filter((l) => l.putAwayStatus === 'Completed').length}/{activeGrnLots.length} Allocated)
+                    Pending GRN Products ({activeGrnLots.filter((l) => l.putAwayStatus !== 'Completed').length} Remaining)
                   </span>
-                  <span className="text-[11px] text-slate-500">Select a product to allocate</span>
+                  <span className="text-[11px] text-slate-500">Select a pending product to allocate</span>
                 </div>
                 <div className="space-y-1.5 max-h-32 overflow-y-auto pr-1">
-                  {activeGrnLots.map((item) => {
-                    const isSelected = item.lotId === activePutInLot.lotId
-                    const isAllocated = item.putAwayStatus === 'Completed'
-                    return (
-                      <button
-                        key={item.lotId}
-                        type="button"
-                        onClick={() => handleOpenPutInModal(item)}
-                        className={`w-full text-left px-3 py-2 rounded-lg border text-xs transition flex items-center justify-between gap-2 cursor-pointer ${
-                          isSelected
-                            ? 'bg-indigo-50 border-indigo-400 ring-1 ring-indigo-300'
-                            : 'bg-slate-50 border-slate-200 hover:bg-slate-100'
-                        }`}
-                      >
-                        <div className="min-w-0">
-                          <div className="font-bold text-slate-800 truncate">{item.productName}</div>
-                          <div className="text-[11px] text-slate-500">
-                            {item.packageQty} {item.packagingUnit} ({item.totalBaseQty} {item.baseUnit})
-                          </div>
-                        </div>
-                        <span
-                          className={`shrink-0 px-2 py-0.5 rounded-full text-[11px] font-bold ${
-                            isAllocated
-                              ? 'bg-emerald-100 text-emerald-700'
-                              : 'bg-amber-100 text-amber-700'
+                  {activeGrnLots
+                    .filter((l) => l.putAwayStatus !== 'Completed')
+                    .map((item) => {
+                      const isSelected = item.lotId === activePutInLot.lotId
+                      return (
+                        <button
+                          key={item.lotId}
+                          type="button"
+                          onClick={() => handleOpenPutInModal(item)}
+                          className={`w-full text-left px-3 py-2 rounded-lg border text-xs transition flex items-center justify-between gap-2 cursor-pointer ${
+                            isSelected
+                              ? 'bg-indigo-50 border-indigo-400 ring-1 ring-indigo-300'
+                              : 'bg-slate-50 border-slate-200 hover:bg-slate-100'
                           }`}
                         >
-                          {isAllocated ? item.location || 'Allocated' : 'Pending'}
-                        </span>
-                      </button>
-                    )
-                  })}
+                          <div className="min-w-0">
+                            <div className="font-bold text-slate-800 truncate">{item.productName}</div>
+                            <div className="text-[11px] text-slate-500">
+                              {item.packageQty} {item.packagingUnit} ({item.totalBaseQty} {item.baseUnit})
+                            </div>
+                          </div>
+                          <span className="shrink-0 px-2 py-0.5 rounded-full text-[11px] font-bold bg-amber-100 text-amber-700">
+                            Pending
+                          </span>
+                        </button>
+                      )
+                    })}
                 </div>
               </div>
             )}
@@ -2411,7 +2406,9 @@ export default function GoodsReceiving() {
                 </div>
                 <div>
                   <span className="text-slate-500 block text-[10px]">Current Location:</span>
-                  <span className="font-bold text-amber-700">Dock Staging Area</span>
+                  <span className={`font-bold ${activePutInLot.putAwayStatus === 'Completed' && activePutInLot.location ? 'text-emerald-700 font-mono' : 'text-amber-700'}`}>
+                    {activePutInLot.putAwayStatus === 'Completed' && activePutInLot.location ? activePutInLot.location : 'Dock Staging Area'}
+                  </span>
                 </div>
               </div>
             </div>
