@@ -32,6 +32,8 @@ import {
   ArrowRight,
   SlidersHorizontal,
   Wand2,
+  Edit2,
+  Eye,
 } from 'lucide-react'
 import { apiRequest } from '../services/api'
 import DataLoader from '../components/common/DataLoader'
@@ -39,6 +41,7 @@ import { DATE_PRESET_OPTIONS, isDateMatching } from '../utils/dateFilterHelper'
 import CustomSelect from '../components/common/SearchableSelect'
 import { formatDualUnits, calculateBaseQty } from '../utils/unitHelper'
 import Pagination, { paginateArray } from '../components/common/Pagination'
+import MasterPinModal from '../components/common/MasterPinModal'
 
 const STATUS_OPTIONS = [
   { value: 'Completed', label: 'Completed (Verified & Cleared)' },
@@ -98,6 +101,9 @@ export default function GoodsReceiving() {
   const [showPrintModal, setShowPrintModal] = useState(false)
   const [viewGrnModal, setViewGrnModal] = useState(null)
   const [toastMessage, setToastMessage] = useState(null)
+  const [editingGrnId, setEditingGrnId] = useState(null)
+  const [pendingEditGrn, setPendingEditGrn] = useState(null)
+  const [pendingDeleteGrn, setPendingDeleteGrn] = useState(null)
 
   // Filter States for Date, Product, Supplier & Shed
   const [filterDate, setFilterDate] = useState('ALL')
@@ -918,8 +924,8 @@ export default function GoodsReceiving() {
         remarks: m.remarks || '',
         labTestRequired: m.labTestRequirement === 'needed',
         labTestRequirement: m.labTestRequirement,
-        location: '',
-        putAwayStatus: 'Pending',
+        location: m.location || '',
+        putAwayStatus: m.putAwayStatus || 'Pending',
       }
     })
 
@@ -942,26 +948,39 @@ export default function GoodsReceiving() {
     }
 
     try {
-      const created = await apiRequest('/grn', {
-        method: 'POST',
-        body: JSON.stringify(payload),
-      })
+      if (editingGrnId) {
+        const updated = await apiRequest(`/grn/${editingGrnId}`, {
+          method: 'PUT',
+          body: JSON.stringify(payload),
+        })
+        setGrnList((prev) => prev.map((g) => (g._id === editingGrnId ? updated : g)))
+        setSelectedGrn(updated)
+        setShowAddModal(false)
+        setEditingGrnId(null)
+        triggerToast(`GRN ${updated.grnNo} updated successfully!`)
+        setNewGrn(initialNewGrn)
+      } else {
+        const created = await apiRequest('/grn', {
+          method: 'POST',
+          body: JSON.stringify(payload),
+        })
 
-      if (newGrn.gateEntryId) {
-        apiRequest(`/gate-entry/${newGrn.gateEntryId}/status`, {
-          method: 'PATCH',
-          body: JSON.stringify({ status: 'GRN In Process' }),
-        }).catch(() => {})
+        if (newGrn.gateEntryId) {
+          apiRequest(`/gate-entry/${newGrn.gateEntryId}/status`, {
+            method: 'PATCH',
+            body: JSON.stringify({ status: 'GRN In Process' }),
+          }).catch(() => {})
+        }
+
+        setGrnList((prev) => [created, ...prev])
+        setSelectedGrn(created)
+        setShowAddModal(false)
+        setGrnSuccessModal(created)
+        triggerToast(`GRN ${created.grnNo} registered! Material is ready in Pending Put-in.`)
+        setNewGrn(initialNewGrn)
       }
-
-      setGrnList((prev) => [created, ...prev])
-      setSelectedGrn(created)
-      setShowAddModal(false)
-      setGrnSuccessModal(created)
-      triggerToast(`GRN ${created.grnNo} registered! Material is ready in Pending Put-in.`)
-      setNewGrn(initialNewGrn)
     } catch (err) {
-      triggerToast(err.message || 'Failed to create GRN', 'error')
+      triggerToast(err.message || 'Failed to save GRN', 'error')
     } finally {
       setIsSubmitting(false)
     }
@@ -1392,11 +1411,78 @@ export default function GoodsReceiving() {
     }
   }
 
+  const executeOpenEditGrn = (grn) => {
+    if (!grn) return
+    setEditingGrnId(grn._id)
+    setNewGrn({
+      poNo: grn.poNo || '',
+      supplier: grn.supplier || '',
+      vehicleNo: grn.vehicleNo || '',
+      gateEntryId: grn.gateEntryId || '',
+      shade: grn.shade || 'SH-01 (Shed 1: Rice & Refined)',
+      gateEntrySheds: grn.gateEntrySheds || [],
+      status: grn.status || 'In Process',
+      receivedBy: grn.receivedBy || '',
+      remarks: grn.remarks || '',
+      materials: (grn.materials || []).map((m, i) => ({
+        id: m._id || Date.now() + i,
+        productId: m.productId || '',
+        productName: m.productName || '',
+        sku: m.sku || '',
+        packageQty: String(m.packageQty ?? 1),
+        looseQty: String(m.looseQty ?? 0),
+        packagingUnit: m.packagingUnit || m.maxUnit || 'Carton',
+        packSize: m.packSize || m.conversionRatio || 1,
+        baseUnit: m.baseUnit || m.minUnit || 'Packet',
+        batchNo: m.batchNo || '',
+        mfgDate: m.mfgDate || '',
+        expiryDate: m.expiryDate || '',
+        remarks: m.remarks || '',
+        labTestRequirement: m.labTestRequirement || (m.labTestRequired ? 'needed' : 'not_needed'),
+        location: m.location || '',
+        putAwayStatus: m.putAwayStatus || 'Pending',
+      })),
+    })
+    setShedEditable(true)
+    setShowAddModal(true)
+  }
+
+  const handleConfirmDeleteGrn = async (grn) => {
+    if (!grn) return
+    try {
+      await apiRequest(`/grn/${grn._id}`, { method: 'DELETE' })
+      setGrnList((prev) => prev.filter((g) => g._id !== grn._id))
+      triggerToast(`GRN ${grn.grnNo} deleted successfully!`)
+    } catch (err) {
+      triggerToast(err.message || 'Failed to delete GRN', 'error')
+    } finally {
+      setPendingDeleteGrn(null)
+    }
+  }
+
   const pendingLotsCount = allInwardLots.filter((l) => l.putAwayStatus === 'Pending').length
   const completedLotsCount = allInwardLots.filter((l) => l.putAwayStatus === 'Completed').length
 
   return (
     <div className="space-y-6 max-w-[1720px] mx-auto pb-10 select-none">
+      <MasterPinModal
+        isOpen={!!pendingEditGrn}
+        title="Master PIN Required to Edit GRN"
+        message={`Enter Master PIN to edit GRN "${pendingEditGrn?.grnNo || ''}".`}
+        onClose={() => setPendingEditGrn(null)}
+        onVerified={() => {
+          const target = pendingEditGrn
+          setPendingEditGrn(null)
+          executeOpenEditGrn(target)
+        }}
+      />
+      <MasterPinModal
+        isOpen={!!pendingDeleteGrn}
+        title="Master PIN Required to Delete GRN"
+        message={`Enter Master PIN to permanently delete GRN "${pendingDeleteGrn?.grnNo || ''}".`}
+        onClose={() => setPendingDeleteGrn(null)}
+        onVerified={() => handleConfirmDeleteGrn(pendingDeleteGrn)}
+      />
       {/* Toast Alert */}
       {toastMessage && (
         <div className="fixed top-5 right-5 z-[9999] bg-slate-900 text-white px-4 py-3 rounded-xl shadow-2xl border border-slate-700 flex items-center gap-3 animate-fade-in text-sm font-semibold pointer-events-auto">
@@ -1442,6 +1528,7 @@ export default function GoodsReceiving() {
           <button
             type="button"
             onClick={() => {
+              setEditingGrnId(null)
               setNewGrn(initialNewGrn)
               setShedEditable(false)
               setShowAddModal(true)
@@ -2226,6 +2313,24 @@ export default function GoodsReceiving() {
                               <Printer className="w-3 h-3" />
                               <span>Slip</span>
                             </button>
+
+                            <button
+                              type="button"
+                              onClick={() => setPendingEditGrn(grn)}
+                              className="p-1.5 rounded-lg bg-amber-50 hover:bg-amber-500 text-amber-700 hover:text-white border border-amber-200 hover:border-amber-500 transition cursor-pointer shadow-2xs"
+                              title="Edit GRN (Master PIN)"
+                            >
+                              <Edit2 className="w-3.5 h-3.5" />
+                            </button>
+
+                            <button
+                              type="button"
+                              onClick={() => setPendingDeleteGrn(grn)}
+                              className="p-1.5 rounded-lg bg-rose-50 hover:bg-rose-600 text-rose-700 hover:text-white border border-rose-200 hover:border-rose-600 transition cursor-pointer shadow-2xs"
+                              title="Delete GRN (Master PIN)"
+                            >
+                              <Trash2 className="w-3.5 h-3.5" />
+                            </button>
                           </div>
                         </td>
                         <td className="py-3.5 px-3 text-center text-slate-400 font-mono text-xs font-semibold">
@@ -2817,7 +2922,9 @@ export default function GoodsReceiving() {
                   <Package className="w-5 h-5" />
                 </div>
                 <div>
-                  <h3 className="text-base font-bold text-slate-900">Create New GRN Receipt</h3>
+                  <h3 className="text-base font-bold text-slate-900">
+                    {editingGrnId ? 'Edit GRN Receipt' : 'Create New GRN Receipt'}
+                  </h3>
                   <p className="text-xs text-slate-500">Record inward goods receipt voucher against PO and update inventory</p>
                 </div>
               </div>
@@ -3228,7 +3335,7 @@ export default function GoodsReceiving() {
                   ) : (
                     <>
                       <Check className="w-4 h-4" />
-                      <span>Create &amp; Process GRN</span>
+                      <span>{editingGrnId ? 'Update GRN Receipt' : 'Create & Process GRN'}</span>
                     </>
                   )}
                 </button>
