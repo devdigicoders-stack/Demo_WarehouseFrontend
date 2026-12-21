@@ -1,0 +1,200 @@
+@import "tailwindcss";
+
+html,
+body,
+#root {
+  min-height: 100%;
+  width: 100%;
+  margin: 0;
+  padding: 0;
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  text-rendering: optimizeLegibility;
+}
+
+/* On Desktop (1024px+), lock viewport to 100vh with zero scrollbar */
+@media (min-width: 1024px) {
+  html,
+  body,
+  #root {
+    height: 100%;
+    overflow: hidden;
+  }
+}
+
+/* Hide scrollbar for elements with .no-scrollbar */
+.no-scrollbar::-webkit-scrollbar {
+  display: none !important;
+  width: 0 !important;
+  height: 0 !important;
+}
+.no-scrollbar {
+  -ms-overflow-style: none !important;
+  scrollbar-width: none !important;
+}
+
+/* Standard sleek scrollbars across all scrollable containers */
+::-webkit-scrollbar {
+  width: 5px;
+  height: 5px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background: rgba(148, 163, 184, 0.35);
+  border-radius: 9999px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(100, 116, 139, 0.55);
+}
+
+/* GLOBAL TABLE RULE: Prevent awkward text wrapping and broken lines across all data tables */
+table th,
+table td,
+.table-nowrap th,
+.table-nowrap td {
+  white-space: nowrap !important;
+  vertical-align: middle;
+}
+
+/* Allow text wrap only when explicitly requested */
+.table-wrap,
+td.table-wrap,
+th.table-wrap {
+  white-space: normal !important;
+}
+
+/* Keep the leftmost Actions column sticky and fixed while scrolling horizontally */
+.overflow-x-auto > table > thead > tr > th:first-child,
+.overflow-x-auto > table > tbody > tr > td:first-child:not([colspan]) {
+  position: sticky;
+  left: 0;
+  z-index: 10;
+  box-shadow: 4px 0 8px -4px rgba(15, 23, 42, 0.08);
+}
+
+.overflow-x-auto > table > thead > tr > th:first-child {
+  background-color: #f8fafc;
+}
+
+.overflow-x-auto > table > tbody > tr > td:first-child:not([colspan]) {
+  background-color: #ffffff;
+}
+
+.overflow-x-auto > table > tbody > tr:hover > td:first-child:not([colspan]) {
+  background-color: #f8fafc;
+}
+
+/* Harmonize and soften aggressive font weights across all pages */
+.font-black {
+  font-weight: 700 !important;
+}
+
+.font-extrabold {
+  font-weight: 600 !important;
+}
+
+/* Refined tabular numbers for codes, dates, quantities, and license plates */
+.font-mono {
+  font-feature-settings: "tnum" 1;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.01em;
+}
+
+/* Balanced heading typography */
+h1, h2, h3, h4, h5, h6 {
+  letter-spacing: -0.015em;
+}
+
+/* Subtle focus ring styling for inputs */
+input:focus, select:focus, textarea:focus {
+  outline: none;
+}
+
+/* Explicit clean white background for all select and option elements */
+select, option {
+  background-color: #ffffff !important;
+  color: #0f172a !important;
+}
+
+/* ========================================================= */
+/* PRINT STYLES: Print ONLY the designated receipt/modal/card */
+/* ========================================================= */
+@media print {
+  /* Reset height/overflow locks for printing */
+  html,
+  body,
+  #root {
+    height: auto !important;
+    min-height: auto !important;
+    overflow: visible !important;
+    background: #ffffff !important;
+    color: #000000 !important;
+    padding: 0 !important;
+    margin: 0 !important;
+  }
+
+  /* Hide navigation, sidebar, navbar, footers, toolbars, buttons, close icons, toasts */
+  nav,
+  aside,
+  header,
+  footer,
+  button,
+  .no-print,
+  [data-no-print="true"] {
+    display: none !important;
+  }
+
+  /* If a modal with .printable-modal is open, hide the rest of the page */
+  body:has(.printable-modal) #root > *:not(.printable-modal-container),
+  body:has(.printable-modal) main,
+  body:has(.printable-modal) header,
+  body:has(.printable-modal) aside,
+  body:has(.printable-modal) footer {
+    display: none !important;
+  }
+
+  /* Make printable modal container full page clean without black overlay backdrop */
+  .fixed.inset-0:has(.printable-area),
+  .printable-modal-overlay {
+    position: static !important;
+    inset: auto !important;
+    background: transparent !important;
+    backdrop-filter: none !important;
+    padding: 0 !important;
+    margin: 0 !important;
+    display: block !important;
+    width: 100% !important;
+    min-height: auto !important;
+    box-shadow: none !important;
+  }
+
+  .printable-modal-card {
+    position: static !important;
+    max-width: 100% !important;
+    width: 100% !important;
+    max-height: none !important;
+    overflow: visible !important;
+    border: none !important;
+    box-shadow: none !important;
+    padding: 0 !important;
+    margin: 0 !important;
+    background: #ffffff !important;
+  }
+
+  /* Ensure the printable area has crisp borders and white background */
+  .printable-area {
+    border: 1px solid #cbd5e1 !important;
+    box-shadow: none !important;
+    background: #ffffff !important;
+    padding: 16px !important;
+    margin: 0 auto !important;
+    width: 100% !important;
+    max-width: 780px !important;
+    page-break-inside: avoid !important;
+    break-inside: avoid !important;
+  }
+}
+
