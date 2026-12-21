@@ -58,6 +58,15 @@ export default function LoginLogs() {
   // Master PIN Modal for deleting a temporary PIN
   const [pinToDelete, setPinToDelete] = useState(null);
 
+  // Change Master PIN Modal (only for Master PIN login)
+  const [showChangeMasterModal, setShowChangeMasterModal] = useState(false);
+  const [masterPinForm, setMasterPinForm] = useState({
+    currentMasterPin: '',
+    newMasterPin: '',
+    confirmNewMasterPin: '',
+  });
+  const [changingMasterPin, setChangingMasterPin] = useState(false);
+
   const showToast = (msg, type = 'success') => {
     setToast({ msg, type });
     setTimeout(() => setToast(null), 3500);
@@ -164,6 +173,39 @@ export default function LoginLogs() {
     }
   };
 
+  const handleChangeMasterPin = async (e) => {
+    e.preventDefault();
+    if (!/^\d{4}$/.test(masterPinForm.currentMasterPin)) {
+      showToast('Current Master PIN must be 4 digits', 'error');
+      return;
+    }
+    if (!/^\d{4}$/.test(masterPinForm.newMasterPin)) {
+      showToast('New Master PIN must be 4 digits', 'error');
+      return;
+    }
+    if (masterPinForm.newMasterPin !== masterPinForm.confirmNewMasterPin) {
+      showToast('New Master PIN and Confirm PIN do not match', 'error');
+      return;
+    }
+    setChangingMasterPin(true);
+    try {
+      const res = await apiRequest('/auth/change-master-pin', {
+        method: 'POST',
+        body: JSON.stringify({
+          currentMasterPin: masterPinForm.currentMasterPin,
+          newMasterPin: masterPinForm.newMasterPin,
+        }),
+      });
+      setShowChangeMasterModal(false);
+      setMasterPinForm({ currentMasterPin: '', newMasterPin: '', confirmNewMasterPin: '' });
+      showToast(res.message || 'Master PIN updated successfully');
+    } catch (err) {
+      showToast(err.message || 'Failed to change Master PIN', 'error');
+    } finally {
+      setChangingMasterPin(false);
+    }
+  };
+
   return (
     <div className="p-6 max-w-6xl mx-auto space-y-6">
       {toast && (
@@ -183,6 +225,103 @@ export default function LoginLogs() {
         onClose={() => setPinToDelete(null)}
         onVerified={handleConfirmDeletePin}
       />
+
+      {/* Change Master PIN Modal (Master Login Only) */}
+      {isMasterLogin && showChangeMasterModal && (
+        <div className="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
+          <div className="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl border border-slate-200 space-y-4">
+            <div className="flex items-center justify-between border-b border-slate-100 pb-3">
+              <div>
+                <h3 className="text-base font-bold text-slate-900">Change Master PIN</h3>
+                <p className="text-xs text-slate-500">Update the 4-digit Admin Master PIN</p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setShowChangeMasterModal(false)}
+                className="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100 cursor-pointer"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            <form onSubmit={handleChangeMasterPin} className="space-y-3.5">
+              <div>
+                <label className="block text-xs font-semibold text-slate-700 mb-1">
+                  Current Master PIN <span className="text-rose-500">*</span>
+                </label>
+                <input
+                  type="password"
+                  inputMode="numeric"
+                  maxLength={4}
+                  required
+                  value={masterPinForm.currentMasterPin}
+                  onChange={(e) =>
+                    setMasterPinForm({ ...masterPinForm, currentMasterPin: e.target.value.replace(/\D/g, '').slice(0, 4) })
+                  }
+                  placeholder="Enter current 4-digit Master PIN"
+                  className="w-full px-3.5 py-2 text-sm font-mono bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500"
+                />
+              </div>
+
+              <div>
+                <label className="block text-xs font-semibold text-slate-700 mb-1">
+                  New Master PIN (4 Digits) <span className="text-rose-500">*</span>
+                </label>
+                <input
+                  type="password"
+                  inputMode="numeric"
+                  maxLength={4}
+                  required
+                  value={masterPinForm.newMasterPin}
+                  onChange={(e) =>
+                    setMasterPinForm({ ...masterPinForm, newMasterPin: e.target.value.replace(/\D/g, '').slice(0, 4) })
+                  }
+                  placeholder="Enter new 4-digit PIN"
+                  className="w-full px-3.5 py-2 text-sm font-mono bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500"
+                />
+              </div>
+
+              <div>
+                <label className="block text-xs font-semibold text-slate-700 mb-1">
+                  Confirm New Master PIN <span className="text-rose-500">*</span>
+                </label>
+                <input
+                  type="password"
+                  inputMode="numeric"
+                  maxLength={4}
+                  required
+                  value={masterPinForm.confirmNewMasterPin}
+                  onChange={(e) =>
+                    setMasterPinForm({
+                      ...masterPinForm,
+                      confirmNewMasterPin: e.target.value.replace(/\D/g, '').slice(0, 4),
+                    })
+                  }
+                  placeholder="Re-enter new 4-digit PIN"
+                  className="w-full px-3.5 py-2 text-sm font-mono bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500"
+                />
+              </div>
+
+              <div className="flex justify-end gap-2 pt-2">
+                <button
+                  type="button"
+                  onClick={() => setShowChangeMasterModal(false)}
+                  className="px-4 py-2 rounded-xl border border-slate-200 text-slate-700 text-xs font-semibold hover:bg-slate-50 cursor-pointer"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  disabled={changingMasterPin}
+                  className="px-4 py-2 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-xs font-semibold disabled:opacity-60 cursor-pointer"
+                >
+                  {changingMasterPin ? 'Updating...' : 'Update Master PIN'}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
 
       {/* Create Temporary PIN Modal */}
       {showCreatePinModal && (
@@ -299,15 +438,24 @@ export default function LoginLogs() {
             </p>
           </div>
         </div>
-        <div className="flex items-center gap-2.5">
+        <div className="flex items-center gap-2.5 flex-wrap">
           {isMasterLogin ? (
-            <button
-              onClick={() => setShowCreatePinModal(true)}
-              className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold shadow-sm transition-colors cursor-pointer"
-            >
-              <Plus className="w-4 h-4" />
-              New Temp PIN
-            </button>
+            <>
+              <button
+                onClick={() => setShowChangeMasterModal(true)}
+                className="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 text-sm font-semibold shadow-sm transition-colors cursor-pointer"
+              >
+                <KeyRound className="w-4 h-4" />
+                Change Master PIN
+              </button>
+              <button
+                onClick={() => setShowCreatePinModal(true)}
+                className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold shadow-sm transition-colors cursor-pointer"
+              >
+                <Plus className="w-4 h-4" />
+                New Temp PIN
+              </button>
+            </>
           ) : (
             <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-100 border border-slate-200 text-slate-600 text-xs font-semibold">
               <Lock className="w-3.5 h-3.5 text-slate-400" />
