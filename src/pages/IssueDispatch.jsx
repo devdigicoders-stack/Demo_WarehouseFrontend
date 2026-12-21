@@ -528,11 +528,9 @@ export default function IssueDispatch() {
     }
   }
 
-  // When opening modal, initialize blank form values with 1 consignment item
+  // When opening modal, initialize blank form values with 0 consignment items
   const handleOpenNewModal = () => {
-    const defaultProd = products.length > 0 ? products[0] : null
-    const initialshadeId = defaultProd?.shadeId || (shadesList.length > 0 ? shadesList[0].id : 'SH01')
-    const firstItem = createDefaultDispatchItem(defaultProd, initialshadeId, shadesList)
+    const initialshadeId = shadesList.length > 0 ? shadesList[0].id : 'SH01'
 
     setNewDispatch({
       customerUnit: '',
@@ -545,7 +543,7 @@ export default function IssueDispatch() {
       dispatchOfficer: '',
       expectedDelivery: '',
       remarks: '',
-      items: [firstItem],
+      items: [],
     })
     setActiveIssueStep(1)
     setShowNewDispatchModal(true)
@@ -2251,7 +2249,7 @@ export default function IssueDispatch() {
                 <span className="w-5 h-5 rounded-full bg-indigo-600 text-white text-[10px] flex items-center justify-center font-bold">
                   2
                 </span>
-                <span>Step 2: Cargo Loading ({newDispatch.items?.length || 1} Items)</span>
+                <span>Step 2: Cargo Loading ({newDispatch.items?.length || 0} Items)</span>
               </button>
             </div>
 
@@ -2561,12 +2559,17 @@ export default function IssueDispatch() {
                         </div>
                       </div>
                       <span className="text-[11px] font-bold px-3 py-1 rounded-full bg-indigo-50 text-indigo-700 border border-indigo-200 self-start sm:self-auto">
-                        📦 {newDispatch.items?.length || 1} Products Loaded in Truck
+                        📦 {newDispatch.items?.length || 0} Products Loaded in Truck
                       </span>
                     </div>
 
                     {/* Line Items List */}
                     <div className="space-y-3.5">
+                      {(!newDispatch.items || newDispatch.items.length === 0) && (
+                        <div className="rounded-2xl border border-dashed border-slate-300 bg-slate-50/70 p-6 text-center text-xs text-slate-500">
+                          Abhi koi product load nahi hua hai. Upar QR/Barcode scan karein ya neeche <strong>+ Add Another Product</strong> par click karein.
+                        </div>
+                      )}
                       {newDispatch.items?.map((item, idx) => {
                         const itemEsl = getEslInfo({
                           name: item.productName,
